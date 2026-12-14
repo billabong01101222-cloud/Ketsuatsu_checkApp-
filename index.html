@@ -1,0 +1,799 @@
+
+血圧管理V7.html
+100%
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>健康記録ノート</title>
+  <!-- Tesseract.js (画像文字認識ライブラリ) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- Chart.js (グラフ描画ライブラリ) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --primary-color: #2e7d32;
+      --primary-light: #e8f5e9;
+      --primary-hover: #1b5e20;
+      --accent-color: #66bb6a;
+      --bg-color: #f4f6f4;
+      --card-bg: #ffffff;
+      --text-main: #1f2937;
+      --text-sub: #4b5563;
+      --border-color: #d1d5db;
+      --danger-bg: #fef2f2;
+      --danger-text: #dc2626;
+      --shadow-sm: 0 4px 12px rgba(46, 125, 50, 0.08);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding-bottom: 60px;
+      font-size: 16px;
+    }
+
+    /* ヘッダー */
+    header {
+      background: linear-gradient(135deg, #2e7d32, #388e3c);
+      color: #ffffff;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: var(--shadow-sm);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sync-badge {
+      font-size: 0.75rem;
+      background: rgba(255, 255, 255, 0.25);
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+
+    .settings-btn {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: white;
+      font-size: 1.3rem;
+      cursor: pointer;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+
+    .settings-btn:hover {
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    /* コンテナ */
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 18px 14px;
+    }
+
+    /* カードデザイン */
+    .card {
+      background-color: var(--card-bg);
+      border-radius: 16px;
+      padding: 22px 18px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid rgba(209, 213, 219, 0.7);
+    }
+
+    .card-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--primary-color);
+      border-bottom: 2px solid var(--primary-light);
+      padding-bottom: 8px;
+    }
+
+    /* フォーム */
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 14px 12px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      border: 2px solid var(--border-color);
+      border-radius: 12px;
+      outline: none;
+      background-color: #ffffff;
+      color: var(--text-main);
+      transition: all 0.2s ease;
+    }
+
+    .form-control::placeholder {
+      font-weight: 400;
+      color: #9ca3af;
+      font-size: 1.1rem;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.2);
+    }
+
+    .input-row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    .input-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #4caf50, #2e7d32);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(46, 125, 50, 0.25);
+      transition: all 0.2s ease;
+      margin-top: 10px;
+    }
+
+    .btn:hover {
+      background: linear-gradient(135deg, #43a047, #1b5e20);
+    }
+
+    .btn:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* 音声入力エリア */
+    .voice-section {
+      background-color: #f1f8e9;
+      border: 2px solid #81c784;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .voice-all-btn {
+      width: 100%;
+      padding: 18px 14px;
+      background: linear-gradient(135deg, #43a047, #2e7d32);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.3rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(46, 125, 50, 0.25);
+      transition: all 0.2s;
+    }
+
+    .voice-all-btn.recording {
+      background: linear-gradient(135deg, #e53935, #c62828);
+      box-shadow: 0 4px 16px rgba(229, 57, 53, 0.45);
+      animation: pulse 1.2s infinite;
+    }
+
+    .voice-note {
+      font-size: 0.9rem;
+      color: var(--text-sub);
+      font-weight: 600;
+      margin-top: 8px;
+      display: block;
+    }
+
+    .voice-preview {
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: #ffffff;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: #1f2937;
+      border: 1px solid #c8e6c9;
+      display: none;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+      100% { transform: scale(1); }
+    }
+
+    /* グラフ切り替えタブ */
+    .chart-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+      background: #f3f4f6;
+      padding: 5px;
+      border-radius: 12px;
+    }
+
+    .chart-tab-btn {
+      padding: 10px 8px;
+      border: none;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-sub);
+      transition: all 0.2s;
+    }
+
+    .chart-tab-btn.active {
+      background: #ffffff;
+      color: var(--primary-color);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .chart-sub-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      justify-content: center;
+    }
+
+    .sub-pill {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border-color);
+      background: #fff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+
+    .sub-pill.active {
+      background: var(--primary-light);
+      border-color: var(--primary-color);
+      color: var(--primary-color);
+    }
+
+    .chart-wrapper {
+      position: relative;
+      height: 270px;
+      width: 100%;
+    }
+
+    /* フィルターエリア */
+    .filter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .select-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .select-control {
+      padding: 10px 14px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border-radius: 10px;
+      border: 2px solid var(--border-color);
+      background-color: #ffffff;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    /* サマリー */
+    .monthly-summary {
+      background-color: var(--primary-light);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      text-align: center;
+    }
+
+    .summary-item .label {
+      font-size: 0.85rem;
+      color: var(--text-sub);
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .summary-item .value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--primary-color);
+    }
+
+    /* 月間テーブル */
+    .monthly-table-wrapper {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+
+    .monthly-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    .monthly-table th, .monthly-table td {
+      padding: 12px 6px;
+      text-align: center;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .monthly-table th {
+      background-color: #f3f4f6;
+      color: var(--text-sub);
+      font-weight: 700;
+    }
+
+    .monthly-table td.date-cell {
+      font-weight: 700;
+      background-color: #f9fafb;
+    }
+
+    .bp-high {
+      color: var(--danger-text);
+      font-weight: 700;
+      background-color: var(--danger-bg);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    /* 記録リスト */
+    .record-list {
+      list-style: none;
+    }
+
+    .record-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 10px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .record-date {
+      font-size: 0.9rem;
+      color: var(--text-sub);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .record-main-val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .record-sub-val {
+      font-size: 0.95rem;
+      color: #4b5563;
+      margin-top: 4px;
+    }
+
+    .record-unit {
+      font-size: 0.85rem;
+      font-weight: 400;
+      color: #6b7280;
+    }
+
+    .ocr-tag {
+      display: inline-block;
+      background-color: #e0f2fe;
+      color: #0369a1;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-left: 6px;
+    }
+
+    .delete-btn {
+      background: #f3f4f6;
+      border: none;
+      color: #6b7280;
+      cursor: pointer;
+      font-size: 1.1rem;
+      font-weight: 700;
+      padding: 10px 14px;
+      border-radius: 10px;
+      transition: all 0.2s;
+    }
+
+    .delete-btn:hover {
+      color: #dc2626;
+      background-color: #fee2e2;
+    }
+
+    /* モーダル */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .modal-content {
+      background-color: #fff;
+      width: 92%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-header {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: var(--primary-color);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #374151;
+      box-shadow: none;
+    }
+
+    .settings-section-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .settings-box-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #1e293b;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .small-input {
+      font-size: 0.95rem;
+      padding: 10px 12px;
+      font-weight: 500;
+    }
+
+    .loading-container {
+      display: none;
+      margin-top: 12px;
+      background-color: #f0f4f1;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #c8e6c9;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 10px;
+      background-color: #e0e0e0;
+      border-radius: 5px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #66bb6a, #2e7d32);
+      transition: width 0.2s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ヘッダー -->
+  <header>
+    <div>
+      <h1 id="appTitle">🌱 座間の母_血圧記録ノート</h1>
+      <span id="syncStatusBadge" class="sync-badge">ローカル保存モード</span>
+    </div>
+    <button class="settings-btn" id="openSettingsBtn" title="初期設定・過去データ取り込み">⚙️</button>
+  </header>
+
+  <div class="container">
+    <!-- 1. 今日の記録入力カード -->
+    <div class="card">
+      <div class="card-title">
+        <span>📝 今日の記録を入力</span>
+      </div>
+
+      <!-- ワンタップ式・大型音声入力エリア -->
+      <div class="voice-section">
+        <button type="button" class="voice-all-btn" id="voiceAllBtn">
+          🎤 ボタンを押して声で入力
+        </button>
+        <span class="voice-note" id="voiceGuideText">例：「上 135、下 85、脈拍 70、体温 36.5」</span>
+        <div id="voicePreview" class="voice-preview"></div>
+      </div>
+
+      <form id="bpForm">
+        <div class="form-group">
+          <label for="recordDate">📅 測った日時</label>
+          <input type="datetime-local" id="recordDate" class="form-control" required>
+        </div>
+
+        <div class="input-row-3 form-group">
+          <div>
+            <label for="sys">最高(上) *</label>
+            <input type="number" inputmode="numeric" id="sys" class="form-control" placeholder="125" required>
+          </div>
+          <div>
+            <label for="dia">最低(下) *</label>
+            <input type="number" inputmode="numeric" id="dia" class="form-control" placeholder="80" required>
+          </div>
+          <div>
+            <label for="pulse">脈拍</label>
+            <input type="number" inputmode="numeric" id="pulse" class="form-control" placeholder="70">
+          </div>
+        </div>
+
+        <div class="input-row-2 form-group">
+          <div>
+            <label for="temp">🌡️ 体温 (℃)</label>
+            <input type="number" inputmode="decimal" step="0.1" id="temp" class="form-control" placeholder="36.5">
+          </div>
+          <div>
+            <label for="weight">⚖️ 体重 (kg)</label>
+            <input type="number" inputmode="decimal" step="0.1" id="weight" class="form-control" placeholder="60.0">
+          </div>
+        </div>
+
+        <button type="submit" class="btn" id="submitBtn">✅ 記録を保存する</button>
+      </form>
+    </div>
+
+    <!-- 2. グラフ分析・月間集計カード -->
+    <div class="card">
+      <div class="filter-header">
+        <div class="card-title" style="margin-bottom:0; border-bottom:none; padding-bottom:0;">📈 グラフ・集計を見る</div>
+        <div class="select-group">
+          <select id="yearFilter" class="select-control"></select>
+          <select id="monthFilter" class="select-control"></select>
+        </div>
+      </div>
+
+      <!-- グラフ表示切り替えタブ（時間帯比較 vs 季節変動） -->
+      <div class="chart-tabs">
+        <button type="button" class="chart-tab-btn active" id="tabDailyBtn">🌅 朝・夜の推移（月間）</button>
+        <button type="button" class="chart-tab-btn" id="tabSeasonBtn">🌸🍂 季節ごとの変化（年間）</button>
+      </div>
+
+      <!-- 時間帯フィルタ（朝夜グラフ時のみ表示） -->
+      <div class="chart-sub-tabs" id="timeFilterGroup">
+        <button type="button" class="sub-pill active" data-time="all">朝と夜の両方</button>
+        <button type="button" class="sub-pill" data-time="morning">🌅 朝だけ</button>
+        <button type="button" class="sub-pill" data-time="evening">🌙 夜だけ</button>
+      </div>
+
+      <!-- グラフキャンバス -->
+      <div class="chart-wrapper">
+        <canvas id="healthChart"></canvas>
+      </div>
+
+      <div style="margin-top: 22px;"></div>
+
+      <!-- 月間平均値サマリー -->
+      <div class="monthly-summary">
+        <div class="summary-item">
+          <div class="label">記録日数</div>
+          <div class="value" id="summaryDays">0日</div>
+        </div>
+        <div class="summary-item">
+          <div class="label">月平均血圧</div>
+          <div class="value" id="summaryBp">- / -</div>
+        </div>
+        <div class="summary-item">
+          <div class="label">月平均脈拍</div>
+          <div class="value" id="summaryPulse">-</div>
+        </div>
+        <div class="summary-item">
+          <div class="label">平均体温</div>
+          <div class="value" id="summaryTemp">- ℃</div>
+        </div>
+        <div class="summary-item" style="grid-column: span 2;">
+          <div class="label">平均体重</div>
+          <div class="value" id="summaryWeight">- kg</div>
+        </div>
+      </div>
+
+      <!-- 選択した月の1ヶ月分日別一覧テーブル -->
+      <div class="monthly-table-wrapper">
+        <table class="monthly-table">
+          <thead>
+            <tr>
+              <th>日付</th>
+              <th>朝 (上/下)</th>
+              <th>夜 (上/下)</th>
+              <th>体温</th>
+              <th>体重</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3. 全履歴（タイムライン順） -->
+    <div class="card">
+      <div class="card-title">📖 すべての記録履歴</div>
+      <ul id="recordList" class="record-list"></ul>
+    </div>
+  </div>
+
+  <!-- 設定＆初期データ取り込みモーダル -->
+  <div class="modal" id="settingsModal">
+    <div class="modal-content">
+      <div class="modal-header">⚙️ 設定・過去手帳の取り込み</div>
+      
+      <div class="form-group">
+        <label for="userNameInput">使用者名（表示名）</label>
+        <input type="text" id="userNameInput" class="form-control small-input" placeholder="座間の母">
+      </div>
+
+      <!-- 初期導入時用：過去の血圧手帳写真からの一括数値取り込み -->
+      <div class="settings-section-box" style="background:#f0fdf4; border-color:#86efac;">
+        <div class="settings-box-title" style="color:#166534;">📷 過去の血圧手帳を取り込む（初期移行用）</div>
+        <p style="font-size:0.82rem; color:#374151; margin-bottom:10px;">
+          手書きの血圧手帳を撮影した写真を選択すると、AIが数値を読み取って過去データとして自動登録します。（写真は保存せず数値のみ取り込むため軽快に動作します）
+        </p>
+        <div style="margin-bottom:10px;">
+          <label style="font-size:0.82rem;">取り込む手帳の年月（一括指定）</label>
+          <input type="month" id="ocrTargetMonth" class="form-control small-input">
+        </div>
+        <input type="file" id="pastPhotosInput" class="form-control small-input" accept="image/*" multiple>
+
+        <div class="loading-container" id="loadingContainer">
+          <div style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:700; color:var(--primary-color);">
+            <span id="loadingLabel">手帳の数値を読み取り中...</span>
+            <span id="loadingPercent">0%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progressBarFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GitHub自動バックアップ設定 -->
+      <div class="settings-section-box">
+        <div class="settings-box-title">☁️ GitHub 自動クラウド保存設定</div>
+        <p style="font-size:0.8rem; color:#475569; margin-bottom:10px;">
+          記録のたびにGitHubへ自動保存し、機種変更や複数端末での閲覧に対応します。
+        </p>
+        <div class="form-group" style="margin-bottom:10px;">
+          <label style="font-size:0.82rem;">ユーザー識別ID（半角英数字）</label>
+          <input type="text" id="ghUserIdInput" class="form-control small-input" placeholder="例: zama_mother">
+        </div>
+        <div class="form-group" style="margin-bottom:10px;">
+          <label style="font-size:0.82rem;">GitHub オーナー名 / リポジトリ名</label>
+          <input type="text" id="ghRepoInput" class="form-control small-input" placeholder="例: username/health-note-data">
+        </div>
+        <div class="form-group" style="margin-bottom:4px;">
+          <label style="font-size:0.82rem;">GitHub Personal Access Token (PAT)</label>
+          <input type="password" id="ghTokenInput" class="form-control small-input" placeholder="ghp_xxxxxxxxxxxx">
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="closeSettingsBtn">閉じる</button>
+        <button class="btn" id="saveSettingsBtn">設定保存・取り込み実行</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY_RECORDS = 'bp_records_data_v3';
+    const STORAGE_KEY_USER = 'bp_user_name';
+    const STORAGE_KEY_GH = 'bp_github_config';
+    const DEFAULT_USER_NAME = '座間の母';
+
+    let records = JSON.parse(localStorage.getItem(STORAGE_KEY_RECORDS)) || [];
+    let userName = localStorage.getItem(STORAGE_KEY_USER) || DEFAULT_USER_NAME;
+    let ghConfig = JSON.parse(localStorage.getItem(STORAGE_KEY_GH)) || { userId: '', repo: '', token: '' };
+
+    // グラフ制御用ステート
+    let chartMode = 'daily'; // 'daily' (朝夜) or 'season' (年間・季節)
+    let timeFilter = 'all';  // 'all', 'morning', 'evening'
+    let healthChartInstance = null;
+
+    const appTitle = document.getElementById('appTitle');
+    const syncStatusBadge = document.getElementById('syncStatusBadge');
+    const bpForm = document.getElementById('bpForm');
+    const recordDateInput = document.getElementById('recordDate');
+    const yearFilter = document.getElementById('yearFilter');
+    const monthFilter = document.getElementById('monthFilter');
+    const recordList = document.getElementById('recordList');
+    const monthlyTableBody = document.getElementById('monthlyTableBody');
+    
+    const summaryDays = document.getElementById('summaryDays');
+    const summaryBp = document.getElementById('summaryBp');
+    const summaryPulse = document.getElementById('summaryPulse');
+    const summaryTemp = document.getElementById('summaryTemp');
+    const summaryWeight = document.getElementById('summaryWeight');
+
+    const tabDailyBtn = document.getElementById('tabDailyBtn');
+    const tabSeasonBtn = document.get
+血圧管理V7.html を表示しています。
+前へ
